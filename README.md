@@ -4,7 +4,7 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 The `aformativouniversity.com` root is rewritten to `/viaje-salud` by middleware. The free form uses `BREVO_API_KEY` and sends from `manager@ajamaker.com`.
 
-The VIP checkout button links to `https://buy.onvopay.com/live_hs_NT5l8LZkrvCTZeluEboYrSdE`. In the ONVO dashboard, set its success URL to `https://www.aformativouniversity.com/viaje-salud/confirmacion`. Create a **signed, live** webhook endpoint for `checkout_session.succeeded` at `https://www.aformativouniversity.com/api/webhooks/onvo-vip` and use ONVO's connection test.
+The VIP checkout button uses `NEXT_PUBLIC_ONVO_VIP_CHECKOUT_URL`. Set it to the test payment link locally and the live payment link in Vercel; restart or redeploy after changing it. In the ONVO dashboard, set its success URL to `https://www.aformativouniversity.com/viaje-salud/confirmacion`. Create a **signed, live** webhook endpoint for `checkout_session.succeeded` at `https://www.aformativouniversity.com/api/webhooks/onvo-vip` and use ONVO's connection test.
 
 Configure these server-only Vercel environment variables before accepting VIP payments:
 
@@ -14,6 +14,8 @@ Configure these server-only Vercel environment variables before accepting VIP pa
 - `SUPABASE_SERVICE_ROLE_KEY` and `NEXT_PUBLIC_SUPABASE_URL`: for the existing `onvo_webhook_events` idempotency table. Apply the Supabase migration in `supabase/migrations` first.
 - `BREVO_API_KEY`: for buyer and internal confirmation emails.
 - `VIP_WHATSAPP_INVITE_URL`: optional for now. Until set, the buyer email says the VIP WhatsApp invitation will be sent separately. Never set this to a placeholder URL.
+
+For a full test payment, also use a test-mode ONVO API key, test-mode signed webhook secret, and the test payment link's `paymentLinkId`. Changing only the public checkout URL switches the button, but does not switch webhook verification or fulfillment.
 
 The old `/api/webhooks/onvo` endpoint remains for the separate Vitalidad funnel. Do not point the new signed ONVO endpoint to it.
 

@@ -2,7 +2,7 @@ import Image from "next/image";
 import JourneySignup from "./signup";
 import BreathingMoment from "./breathing-moment";
 
-const VIP_CHECKOUT_URL = "https://buy.onvopay.com/live_hs_NT5l8LZkrvCTZeluEboYrSdE";
+const VIP_CHECKOUT_URL = process.env.NEXT_PUBLIC_ONVO_VIP_CHECKOUT_URL;
 const VIDEO_URL = "https://drive.google.com/file/d/1Wvek3JpTFpOIteWc4PbSUnREvtFiyJsF/preview";
 const territories = [
   { name: "Despertar el cuerpo", description: "Tu cuerpo vive en ciclos. Descubre cómo cooperar con ellos.", stops: ["Alimentación", "Ayuno", "Movimiento", "Sueño"], question: "¿Estoy cooperando con mi cuerpo o dificultando su funcionamiento?", motif: "☀" },
@@ -12,7 +12,7 @@ const territories = [
   { name: "Aprender a dirigirte", description: "Pasa de reaccionar automáticamente a participar en tus decisiones.", stops: ["Autoestima e identidad", "Mentalidad ganadora", "Afirmaciones y aformaciones", "Ritual de arranque"], question: "¿Estoy viviendo por costumbre o participando conscientemente en mi camino?", motif: "↗" },
   { name: "Descubrir qué sostiene el camino", description: "Tener conocimiento no significa tener que caminar solo.", stops: ["Fuerza de Dios", "Del conocimiento a la vida"], question: "¿Qué puede sostenerme cuando mi propia fuerza no alcanza?", motif: "✳" },
 ];
-const vipBenefits = ["Encuentro exclusivo de bienvenida con Marvin el 11 de diciembre a las 7 p.m.", "Libro digital El Viaje hacia la Salud en PDF.", "Seis encuentros adicionales en vivo, uno al finalizar cada territorio.", "Grupo exclusivo VIP de WhatsApp con contenido y acompañamiento.", "Grabaciones del recorrido en Aformativo University hasta el 12 de enero de 2027."];
+const vipBenefits = ["Encuentro exclusivo de bienvenida con Marvin el 11 de diciembre a las 7 p.m.", "Libro digital El Viaje hacia la Salud en PDF.", "Seis encuentros adicionales en vivo, uno al finalizar cada territorio.", "Grupo exclusivo VIP de WhatsApp con contenido y acompañamiento.", "Grabaciones del recorrido en Aformativo University hasta el 12 de enero de 2027.", "Haces posible que este aprendizaje siga siendo gratuito para quienes no pueden pagar."];
 const faqs = [
   ["¿El viaje es realmente gratis?", "Sí. Puedes recorrer los seis territorios, participar en las 22 paradas y descubrir la Llave Maestra sin pagar. VIP añade acompañamiento y servicios opcionales."],
   ["¿Qué diferencia hay entre el viaje gratuito y el VIP?", "Ambos realizan el mismo recorrido. VIP incluye el libro digital, encuentros adicionales en vivo, comunidad exclusiva y acceso a grabaciones."],
@@ -23,7 +23,7 @@ const faqs = [
   ["¿Cuándo comienza?", "El viaje comienza el 12 de diciembre de 2026. Durante siete días se presenta un territorio por día a las 9 a.m. hora de Costa Rica, con repetición a las 7 p.m."],
 ];
 function FreeButton({ children = "Quiero viajar gratis" }: { children?: string }) { return <a href="#registro" className="inline-flex min-h-14 items-center justify-center rounded-full bg-[#173e36] px-7 py-3 text-center text-sm font-bold uppercase tracking-wide text-white transition hover:bg-[#356653] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#be9752]">{children}</a>; }
-function VipButton({ children = "Quiero viajar en primera clase" }: { children?: string }) { return <a href={VIP_CHECKOUT_URL} className="inline-flex min-h-14 items-center justify-center rounded-full bg-[#be9752] px-7 py-3 text-center text-sm font-bold uppercase tracking-wide text-[#173e36] transition hover:bg-[#d5b574] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{children}</a>; }
+function VipButton({ children = "Quiero viajar en primera clase" }: { children?: string }) { if (!VIP_CHECKOUT_URL) return <span className="inline-flex min-h-14 items-center justify-center rounded-full bg-[#d5b574] px-7 py-3 text-center text-sm font-bold text-[#173e36]" title="Checkout no configurado">Inscripción VIP próximamente</span>; return <a href={VIP_CHECKOUT_URL} className="inline-flex min-h-14 items-center justify-center rounded-full bg-[#be9752] px-7 py-3 text-center text-sm font-bold uppercase tracking-wide text-[#173e36] transition hover:bg-[#d5b574] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{children}</a>; }
 function Eyebrow({ children }: { children: React.ReactNode }) { return <p className="text-xs font-bold uppercase tracking-[.23em] text-[#9a773d]">{children}</p>; }
 
 export default function JourneyPage() { return <main className="overflow-x-hidden bg-[#f7f5ee] text-[#222d2a]">
