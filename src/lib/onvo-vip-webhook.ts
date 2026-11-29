@@ -1,10 +1,10 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { vipBuyerEmail, vipInternalEmail } from "@/lib/journey-email";
 
 type RecordValue = Record<string, unknown>;
 const isRecord = (value: unknown): value is RecordValue => typeof value === "object" && value !== null && !Array.isArray(value);
-const escapeHtml = (value: unknown) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 
 export function verifyOnvoSignature(body: string, header: string, secret: string, now = Date.now()) {
   const entries = header.split(",").map(item => item.trim().split("=", 2));
@@ -19,8 +19,8 @@ export function verifyOnvoSignature(body: string, header: string, secret: string
 }
 
 async function onvoGet(path: string) {
-  const key = process.env.ONVO_VIP_SECRET_KEY;
-  if (!key) throw new Error("ONVO_VIP_SECRET_KEY is missing");
+  const key = process.env.ONVO_SECRET_KEY;
+  if (!key) throw new Error("ONVO_SECRET_KEY is missing");
   const response = await fetch(`https://api.onvopay.com/v1/${path}`, { headers: { accept: "application/json", Authorization: `Bearer ${key}` }, cache: "no-store" });
   if (!response.ok) throw new Error(`ONVO lookup failed: ${response.status}`);
   return response.json() as Promise<RecordValue>;
@@ -57,13 +57,12 @@ export async function fulfillVip(eventId: string, checkout: RecordValue) {
   try {
     if (!state.buyer_email_sent_at) {
       const groupUrl = process.env.VIP_WHATSAPP_INVITE_URL;
-      const groupHtml = groupUrl && /^https:\/\/chat\.whatsapp\.com\//.test(groupUrl) ? `<p><a href="${escapeHtml(groupUrl)}">Entrar al grupo VIP de WhatsApp</a></p>` : "<p>Te enviaremos la invitación al grupo VIP de WhatsApp por separado.</p>";
-      await brevoSend(email, name, "Tu Viaje hacia la Salud VIP está confirmado", `<p>Hola, ${escapeHtml(name)}:</p><p>Tu pago e inscripción VIP están confirmados. El encuentro de bienvenida es el 11 de diciembre de 2026 a las 7 p.m. hora de Costa Rica. El recorrido comienza el 12 de diciembre a las 9 a.m., con repetición a las 7 p.m. durante siete días.</p><p>Las grabaciones estarán disponibles hasta el 12 de enero de 2027.</p>${groupHtml}<p>Para ayuda, escribe a manager@ajamaker.com.</p>`);
+      await brevoSend(email, name, "Tu Viaje hacia la Salud VIP está confirmado", vipBuyerEmail(name, groupUrl));
       const { error } = await supabase.from("onvo_webhook_events").update({ buyer_email_sent_at: new Date().toISOString() }).eq("event_id", id);
       if (error) throw new Error(`Could not save buyer email state: ${error.message}`);
     }
     if (!state.internal_email_sent_at) {
-      await brevoSend("marvin.tarrico@gmail.com", "Marvin", "Nueva inscripción VIP · El Viaje hacia la Salud", `<p>Compra VIP confirmada</p><p>Nombre: ${escapeHtml(name)}<br>Email: ${escapeHtml(email)}<br>Checkout: ${escapeHtml(checkout.id)}<br>Monto: ${escapeHtml(checkout.amountTotal)} ${escapeHtml(checkout.currency)}</p>`);
+      await brevoSend("marvin.tarrico@gmail.com", "Marvin", "Nueva inscripción VIP · El Viaje hacia la Salud", vipInternalEmail(name, email, checkout.id, checkout.amountTotal, checkout.currency));
       const { error } = await supabase.from("onvo_webhook_events").update({ internal_email_sent_at: new Date().toISOString() }).eq("event_id", id);
       if (error) throw new Error(`Could not save internal email state: ${error.message}`);
     }

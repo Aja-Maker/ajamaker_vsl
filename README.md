@@ -9,7 +9,7 @@ The VIP checkout button links to `https://buy.onvopay.com/live_hs_NT5l8LZkrvCTZe
 Configure these server-only Vercel environment variables before accepting VIP payments:
 
 - `ONVO_VIP_WEBHOOK_SECRET`: the signed endpoint's `whsec_...` secret.
-- `ONVO_VIP_SECRET_KEY`: a live ONVO secret API key for looking up the buyer.
+- `ONVO_SECRET_KEY`: the existing ONVO secret API key for looking up the buyer. For the live VIP checkout, this key must be in live mode.
 - `ONVO_VIP_PAYMENT_LINK_ID`: the payment link ID found in the checkout session's `paymentLinkId` field. This restricts fulfillment to the VIP product.
 - `SUPABASE_SERVICE_ROLE_KEY` and `NEXT_PUBLIC_SUPABASE_URL`: for the existing `onvo_webhook_events` idempotency table. Apply the Supabase migration in `supabase/migrations` first.
 - `BREVO_API_KEY`: for buyer and internal confirmation emails.
