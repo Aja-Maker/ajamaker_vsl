@@ -34,8 +34,16 @@ async function brevoSend(to: string, name: string, subject: string, htmlContent:
 }
 
 export async function fulfillVip(eventId: string, checkout: RecordValue) {
-  const configuredLinkId = process.env.ONVO_VIP_PAYMENT_LINK_ID;
-  if (!configuredLinkId) throw new Error("ONVO_VIP_PAYMENT_LINK_ID is missing");
+  const checkoutUrl = process.env.NEXT_PUBLIC_ONVO_VIP_CHECKOUT_URL;
+  let linkIdFromUrl: string | undefined;
+  if (checkoutUrl) {
+    try {
+      const url = new URL(checkoutUrl);
+      if (url.hostname === "buy.onvopay.com") linkIdFromUrl = url.pathname.split("/").filter(Boolean)[0];
+    } catch { /* An invalid checkout URL must not authorize fulfillment. */ }
+  }
+  const configuredLinkId = process.env.ONVO_VIP_PAYMENT_LINK_ID || linkIdFromUrl;
+  if (!configuredLinkId) throw new Error("VIP payment link is not configured");
   if (checkout.paymentLinkId !== configuredLinkId) return "ignored";
   if (checkout.paymentStatus !== "paid" || checkout.status !== "complete") return "ignored";
   if (typeof checkout.customerId !== "string" || typeof checkout.id !== "string") throw new Error("Paid checkout lacks customer information");
