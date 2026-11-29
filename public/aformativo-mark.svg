@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Aformativo University">
+  <path fill="#09244a" d="M64 5 9 118h25l8-19c5-12 12-16 22-16s17 4 22 16l8 19h25L64 5Zm0 34 19 44c-6-7-12-10-19-10s-13 3-19 10l19-44Z"/>
+  <path fill="#be9752" d="m64 17-43 96h5L64 27l38 86h5L64 17Z"/>
+  <path fill="#09244a" d="m38 95 26-13 26 13-26 13-26-13Z"/>
+  <path fill="#be9752" d="M48 101v10c10 7 22 7 32 0v-10l-16 8-16-8Zm37-3v14h3V97z"/>
+</svg>

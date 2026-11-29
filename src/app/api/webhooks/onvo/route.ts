@@ -53,6 +53,9 @@ export async function POST(request: Request) {
   if (data.paymentStatus !== "paid") {
     return NextResponse.json({ received: true, ignored: true });
   }
+  if (typeof data.successUrl === "string" && data.successUrl.includes("/viaje-salud/confirmacion")) {
+    return NextResponse.json({ received: true, ignored: true });
+  }
   if (!isRecord(data.customer) || typeof data.customer.email !== "string" || !data.customer.email.trim()) {
     return NextResponse.json({ error: "Paid checkout has no customer email" }, { status: 400 });
   }
