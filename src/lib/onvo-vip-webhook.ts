@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { vipBuyerEmail, vipInternalEmail } from "@/lib/journey-email";
+import { DEFAULT_VIP_WHATSAPP_INVITE_URL, vipBuyerEmail, vipInternalEmail } from "@/lib/journey-email";
 
 type RecordValue = Record<string, unknown>;
 const isRecord = (value: unknown): value is RecordValue => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -64,7 +64,7 @@ export async function fulfillVip(eventId: string, checkout: RecordValue) {
   if (stateError) throw new Error(`Webhook state failed: ${stateError.message}`);
   try {
     if (!state.buyer_email_sent_at) {
-      const groupUrl = process.env.VIP_WHATSAPP_INVITE_URL;
+      const groupUrl = process.env.VIP_WHATSAPP_INVITE_URL || DEFAULT_VIP_WHATSAPP_INVITE_URL;
       await brevoSend(email, name, "Tu Viaje hacia la Salud VIP está confirmado", vipBuyerEmail(name, groupUrl));
       const { error } = await supabase.from("onvo_webhook_events").update({ buyer_email_sent_at: new Date().toISOString() }).eq("event_id", id);
       if (error) throw new Error(`Could not save buyer email state: ${error.message}`);

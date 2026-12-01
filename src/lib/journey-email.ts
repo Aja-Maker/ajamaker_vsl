@@ -1,5 +1,7 @@
 import "server-only";
 
+export const DEFAULT_VIP_WHATSAPP_INVITE_URL = "https://chat.whatsapp.com/FcH9DvIJNbAFHj63cPeCcj";
+
 export function escapeEmailHtml(value: unknown) {
   return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 }
@@ -9,7 +11,7 @@ function layout(label: string, title: string, introduction: string, content: str
 }
 
 function schedule(vip: boolean) {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background:#f1f5ef;border:1px solid #d9e5d9;border-radius:12px"><tr><td style="padding:20px 22px;font-size:14px;line-height:1.8"><strong style="color:#173e36">Tu itinerario</strong><br>${vip ? "Bienvenida VIP: 11 de diciembre de 2026 · 7:00 p.m.<br>" : ""}Inicio: 12 de diciembre de 2026 · 9:00 a.m.<br>Un territorio por día durante 7 días<br>Repetición diaria: 7:00 p.m.<br>Horario de Costa Rica${vip ? "<br>Grabaciones disponibles hasta el 12 de enero de 2027" : ""}</td></tr></table>`;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background:#f1f5ef;border:1px solid #d9e5d9;border-radius:12px"><tr><td style="padding:20px 22px;font-size:14px;line-height:1.8"><strong style="color:#173e36">Tu itinerario</strong><br>${vip ? "Bienvenida VIP: 11 de diciembre de 2026 · 7:00 p.m.<br>" : ""}Inicio: 12 de diciembre de 2026 · 9:00 a.m.<br>Un territorio por día durante 7 días<br>Repetición diaria: 7:00 p.m.<br>Horario de Costa Rica${vip ? "<br>Grabaciones disponibles hasta 7 días después de finalizar el viaje" : ""}</td></tr></table>`;
 }
 
 export function freeRegistrationEmail(name: string) {
@@ -25,5 +27,5 @@ export function vipBuyerEmail(name: string, groupUrl?: string) {
 
 export function vipInternalEmail(name: string, email: string, checkoutId: unknown, amount: unknown, currency: unknown) {
   const formattedAmount = typeof amount === "number" && typeof currency === "string" ? `${(amount / 100).toFixed(2)} ${currency}` : "No disponible";
-  return layout("Nueva compra VIP", "Un nuevo viajero se ha inscrito", `Se confirmó una compra VIP para ${escapeEmailHtml(name)}.`, `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background:#f1f5ef;border-radius:12px"><tr><td style="padding:20px 22px;font-size:14px;line-height:1.9"><strong>Nombre:</strong> ${escapeEmailHtml(name)}<br><strong>Correo:</strong> ${escapeEmailHtml(email)}<br><strong>Checkout:</strong> ${escapeEmailHtml(checkoutId)}<br><strong>Monto:</strong> ${escapeEmailHtml(formattedAmount)}</td></tr></table><p style="margin:20px 0 0;font-size:14px">${process.env.VIP_WHATSAPP_INVITE_URL ? "El enlace VIP está configurado en el correo del comprador." : "La invitación al grupo VIP de WhatsApp está pendiente de envío manual."}</p>`);
+  return layout("Nueva compra VIP", "Un nuevo viajero se ha inscrito", `Se confirmó una compra VIP para ${escapeEmailHtml(name)}.`, `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background:#f1f5ef;border-radius:12px"><tr><td style="padding:20px 22px;font-size:14px;line-height:1.9"><strong>Nombre:</strong> ${escapeEmailHtml(name)}<br><strong>Correo:</strong> ${escapeEmailHtml(email)}<br><strong>Checkout:</strong> ${escapeEmailHtml(checkoutId)}<br><strong>Monto:</strong> ${escapeEmailHtml(formattedAmount)}</td></tr></table><p style="margin:20px 0 0;font-size:14px">El correo del comprador incluye la invitación al grupo VIP de WhatsApp.</p>`);
 }
