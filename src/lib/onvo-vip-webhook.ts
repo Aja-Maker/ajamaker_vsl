@@ -2,6 +2,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { DEFAULT_VIP_WHATSAPP_INVITE_URL, vipBuyerEmail, vipInternalEmail } from "@/lib/journey-email";
+import { sendMetaVipPurchase } from "@/lib/meta-purchase";
 
 type RecordValue = Record<string, unknown>;
 const isRecord = (value: unknown): value is RecordValue => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -74,6 +75,7 @@ export async function fulfillVip(eventId: string, checkout: RecordValue) {
       const { error } = await supabase.from("onvo_webhook_events").update({ internal_email_sent_at: new Date().toISOString() }).eq("event_id", id);
       if (error) throw new Error(`Could not save internal email state: ${error.message}`);
     }
+    await sendMetaVipPurchase(checkout.id, email, checkout.amountTotal, checkout.currency);
     const { error } = await supabase.from("onvo_webhook_events").update({ status: "completed", completed_at: new Date().toISOString(), last_error: null }).eq("event_id", id);
     if (error) throw new Error(`Could not complete webhook: ${error.message}`);
     return "fulfilled";

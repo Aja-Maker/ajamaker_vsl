@@ -11,6 +11,8 @@ Configure these server-only Vercel environment variables before accepting VIP pa
 - `ONVO_VIP_WEBHOOK_SECRET`: the signed endpoint's `whsec_...` secret.
 - `ONVO_SECRET_KEY`: the existing ONVO secret API key for looking up the buyer. For the live VIP checkout, this key must be in live mode.
 - `ONVO_VIP_PAYMENT_LINK_ID`: optional override for the payment link ID in the checkout session's `paymentLinkId` field. By default, the webhook uses the identifier at the end of `NEXT_PUBLIC_ONVO_VIP_CHECKOUT_URL` (for example, `live_hs_...`). Set an override only if an actual signed ONVO event shows a different internal ID.
+- `FACEBOOK_PIXEL_ID`: Meta Pixel ID used for PageView on the journey and VIP confirmation pages.
+- `META_CONVERSIONS_API_ACCESS_TOKEN`: server-only Meta Conversions API token for a Purchase event after ONVO verifies a paid VIP checkout. Without this token, PageView works but Purchase tracking is skipped; set it in Vercel for each environment where purchase tracking is needed.
 - `SUPABASE_SERVICE_ROLE_KEY` and `NEXT_PUBLIC_SUPABASE_URL`: for the existing `onvo_webhook_events` idempotency table. Apply the Supabase migration in `supabase/migrations` first.
 - `BREVO_API_KEY`: for buyer and internal confirmation emails.
 - `VIP_WHATSAPP_INVITE_URL`: optional for now. Until set, the buyer email says the VIP WhatsApp invitation will be sent separately. Never set this to a placeholder URL.
