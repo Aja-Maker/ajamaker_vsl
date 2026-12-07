@@ -44,9 +44,18 @@ export async function fulfillVip(eventId: string, checkout: RecordValue) {
     } catch { /* An invalid checkout URL must not authorize fulfillment. */ }
   }
   const configuredLinkId = process.env.ONVO_VIP_PAYMENT_LINK_ID || linkIdFromUrl;
-  if (!configuredLinkId) throw new Error("VIP payment link is not configured");
-  if (checkout.paymentLinkId !== configuredLinkId) return "ignored";
-  if (checkout.paymentStatus !== "paid" || checkout.status !== "complete") return "ignored";
+  if (!configuredLinkId) {
+    console.error("[ONVO VIP] Payment link configuration missing");
+    throw new Error("VIP payment link is not configured");
+  }
+  if (checkout.paymentLinkId !== configuredLinkId) {
+    console.info("[ONVO VIP] Ignored checkout: payment link mismatch", { checkoutId: checkout.id, receivedLinkId: checkout.paymentLinkId ?? null, configuredLinkId });
+    return "ignored";
+  }
+  if (checkout.paymentStatus !== "paid" || checkout.status !== "complete") {
+    console.info("[ONVO VIP] Ignored checkout: not paid and complete", { checkoutId: checkout.id, paymentStatus: checkout.paymentStatus ?? null, checkoutStatus: checkout.status ?? null });
+    return "ignored";
+  }
   if (typeof checkout.customerId !== "string" || typeof checkout.id !== "string") throw new Error("Paid checkout lacks customer information");
 
   const customer = await onvoGet(`customers/${encodeURIComponent(checkout.customerId)}`);
@@ -60,9 +69,35 @@ export async function fulfillVip(eventId: string, checkout: RecordValue) {
   const id = `vip:${checkout.id}`;
   const { data: claim, error: claimError } = await supabase.rpc("claim_onvo_webhook_event", { p_event_id: id, p_event_type: "checkout_session.succeeded", p_payment_intent_id: checkout.paymentIntentId ?? null, p_buyer_email: email, p_payload: { eventId, checkoutId: checkout.id, paymentLinkId: checkout.paymentLinkId, amountTotal: checkout.amountTotal, currency: checkout.currency } });
   if (claimError) throw new Error(`Webhook claim failed: ${claimError.message}`);
+  console.info("[ONVO VIP] Idempotency claim result", { checkoutId: checkout.id, claim });
   if (claim === "completed" || claim === "processing") return "duplicate";
   const { data: state, error: stateError } = await supabase.from("onvo_webhook_events").select("buyer_email_sent_at,internal_email_sent_at").eq("event_id", id).single();
   if (stateError) throw new Error(`Webhook state failed: ${stateError.message}`);
+  let metaError: unknown;
+  try {
+    const metaEventId = `meta:${id}`;
+    const { data: metaClaim, error: metaClaimError } = await supabase.rpc("claim_onvo_webhook_event", {
+      p_event_id: metaEventId,
+      p_event_type: "meta.purchase",
+      p_payment_intent_id: checkout.paymentIntentId ?? null,
+      p_buyer_email: email,
+      p_payload: { checkoutId: checkout.id },
+    });
+    if (metaClaimError) throw new Error(`Meta event claim failed: ${metaClaimError.message}`);
+    console.info("[ONVO VIP] Meta Purchase claim result", { checkoutId: checkout.id, claim: metaClaim });
+    if (metaClaim !== "completed" && metaClaim !== "processing") {
+      console.info("[ONVO VIP] Sending Meta Purchase after confirmed payment", { checkoutId: checkout.id });
+      const metaSent = await sendMetaVipPurchase(checkout.id, email, checkout.amountTotal, checkout.currency);
+      if (!metaSent) throw new Error("Meta Purchase configuration is missing");
+      const { error: metaStateError } = await supabase.from("onvo_webhook_events").update({ status: "completed", completed_at: new Date().toISOString(), last_error: null }).eq("event_id", metaEventId);
+      if (metaStateError) throw new Error(`Could not complete Meta event: ${metaStateError.message}`);
+      console.info("[ONVO VIP] Meta Purchase recorded", { checkoutId: checkout.id });
+    }
+  } catch (error) {
+    metaError = error;
+    console.error("[ONVO VIP] Meta Purchase failed independently of email", { checkoutId: checkout.id, error });
+    await supabase.from("onvo_webhook_events").update({ status: "failed", last_error: error instanceof Error ? error.message.slice(0, 500) : "Unknown error" }).eq("event_id", `meta:${id}`);
+  }
   try {
     if (!state.buyer_email_sent_at) {
       const groupUrl = process.env.VIP_WHATSAPP_INVITE_URL || DEFAULT_VIP_WHATSAPP_INVITE_URL;
@@ -75,7 +110,7 @@ export async function fulfillVip(eventId: string, checkout: RecordValue) {
       const { error } = await supabase.from("onvo_webhook_events").update({ internal_email_sent_at: new Date().toISOString() }).eq("event_id", id);
       if (error) throw new Error(`Could not save internal email state: ${error.message}`);
     }
-    await sendMetaVipPurchase(checkout.id, email, checkout.amountTotal, checkout.currency);
+    if (metaError) throw metaError;
     const { error } = await supabase.from("onvo_webhook_events").update({ status: "completed", completed_at: new Date().toISOString(), last_error: null }).eq("event_id", id);
     if (error) throw new Error(`Could not complete webhook: ${error.message}`);
     return "fulfilled";

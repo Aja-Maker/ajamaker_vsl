@@ -6,6 +6,8 @@ The `aformativouniversity.com` root is rewritten to `/viaje-salud` by middleware
 
 The VIP checkout button uses `NEXT_PUBLIC_ONVO_VIP_CHECKOUT_URL`. Set it to the test payment link locally and the live payment link in Vercel; restart or redeploy after changing it. In the ONVO dashboard, set its success URL to `https://www.aformativouniversity.com/viaje-salud/confirmacion`. Create a **signed, live** webhook endpoint for `checkout_session.succeeded` at `https://www.aformativouniversity.com/api/webhooks/onvo-vip` and use ONVO's connection test.
 
+The confirmation page can also send a browser Meta Purchase event when its return URL includes `sessionId=<ONVO checkout session ID>`. It first checks the paid record created by the signed webhook, and uses the same `vip:<sessionId>` event ID as the server event for Meta deduplication. Verify the actual ONVO redirect includes that parameter; without it, the browser event is intentionally skipped and the server Purchase remains the source of truth.
+
 Configure these server-only Vercel environment variables before accepting VIP payments:
 
 - `ONVO_VIP_WEBHOOK_SECRET`: the signed endpoint's `whsec_...` secret.
